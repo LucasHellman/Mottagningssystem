@@ -1,6 +1,46 @@
 <?php
 require_once "includes/config.php";
 require_once "includes/functions.php";
+
+$sok = isset($_GET["sok"]) ? trim($_GET["sok"]) : "";
+
+if ($sok === "") {
+    $arkivStatement = $pdo->prepare(
+        "SELECT arenden.id, arenden.arendenummer,
+                arenden.produkt_marke, arenden.produkt_modell,
+                arenden.mottagningsdatum, kunder.namn AS kund_namn
+         FROM arenden
+         LEFT JOIN kunder ON arenden.kund_id = kunder.id
+         WHERE arenden.status = 'Levererad'
+         ORDER BY arenden.id DESC"
+    );
+
+    $arkivStatement->execute();
+} else {
+    $sokText = "%" . $sok . "%";
+
+    $arkivStatement = $pdo->prepare(
+        "SELECT arenden.id, arenden.arendenummer,
+                arenden.produkt_marke, arenden.produkt_modell,
+                arenden.mottagningsdatum, kunder.namn AS kund_namn
+         FROM arenden
+         LEFT JOIN kunder ON arenden.kund_id = kunder.id
+         WHERE arenden.status = 'Levererad'
+         AND (
+             arenden.arendenummer LIKE ?
+             OR kunder.namn LIKE ?
+         )
+         ORDER BY arenden.id DESC"
+    );
+
+    $arkivStatement->execute([
+        $sokText,
+        $sokText
+    ]);
+}
+
+$levereradeArenden = $arkivStatement->fetchAll();
+
 ?>
 
 <!DOCTYPE html>
@@ -53,7 +93,7 @@ require_once "includes/functions.php";
         <form action="arkiv.php" method="GET" class="mb-4">
             <div class="input-group">
                 <span class="input-group-text bg-light fw-bold small">Sök i arkivet:</span>
-                <input type="text" class="form-control" name="sok" placeholder="Kundnamn eller ärendenummer">
+                <input type="text" class="form-control" name="sok" value="<?= htmlspecialchars(isset($_GET["sok"]) ? $_GET["sok"] : "", ENT_QUOTES, "UTF-8") ?>" placeholder="Kundnamn eller ärendenummer">
                 <button class="btn btn-outline-secondary px-4" type="submit">Sök</button>
             </div>
         </form>
@@ -71,34 +111,42 @@ require_once "includes/functions.php";
                     </tr>
                 </thead>
                 <tbody>
-                    <tr>
-                        <td class="fw-bold">IT-2026-010</td>
-                        <td>Mikael Berg</td>
-                        <td>Dell Latitude</td>
-                        <td>10.11.2026</td>
-                        <td class="text-end"><a href="detaljer.php?id=10" class="btn btn-sm btn-outline-secondary">Visa</a></td>
-                    </tr>
-                    <tr>
-                        <td class="fw-bold">IT-2026-008</td>
-                        <td>Lina Holm</td>
-                        <td>Acer Aspire</td>
-                        <td>08.11.2026</td>
-                        <td class="text-end"><a href="detaljer.php?id=8" class="btn btn-sm btn-outline-secondary">Visa</a></td>
-                    </tr>
-                    <tr>
-                        <td class="fw-bold">IT-2026-005</td>
-                        <td>Oskar Nyman</td>
-                        <td>HP EliteBook</td>
-                        <td>04.11.2026</td>
-                        <td class="text-end"><a href="detaljer.php?id=5" class="btn btn-sm btn-outline-secondary">Visa</a></td>
-                    </tr>
-                    <tr>
-                        <td class="fw-bold">IT-2026-003</td>
-                        <td>Emma Sjö</td>
-                        <td>ASUS VivoBook</td>
-                        <td>01.11.2026</td>
-                        <td class="text-end"><a href="detaljer.php?id=3" class="btn btn-sm btn-outline-secondary">Visa</a></td>
-                    </tr>
+                    <?php if (empty($levereradeArenden)): ?>
+                        <tr>
+                            <td colspan="5" class="text-center text-muted">
+                                Inga levererade ärenden hittades.
+                            </td>
+                        </tr>
+                    <?php else: ?>
+                        <?php foreach ($levereradeArenden as $arende): ?>
+                            <tr>
+                                <td class="fw-bold">
+                                    <?= htmlspecialchars($arende["arendenummer"], ENT_QUOTES, "UTF-8") ?>
+                                </td>
+                                <td>
+                                    <?= htmlspecialchars($arende["kund_namn"], ENT_QUOTES, "UTF-8") ?>
+                                </td>
+                                <td>
+                                    <?= htmlspecialchars(
+                                        trim($arende["produkt_marke"] . " " . $arende["produkt_modell"]),
+                                        ENT_QUOTES,
+                                        "UTF-8"
+                                    ) ?>
+                                </td>
+                                <td>
+                                    <?= date("d.m.Y", strtotime($arende["mottagningsdatum"])) ?>
+                                </td>
+                                <td class="text-end">
+                                    <a
+                                        href="detaljer.php?id=<?= (int) $arende["id"] ?>"
+                                        class="btn btn-sm btn-outline-secondary"
+                                    >
+                                        Visa
+                                    </a>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
                 </tbody>
             </table>
         </div>

@@ -1,6 +1,16 @@
+<!-- läs -->
 <?php
 require_once "includes/config.php";
 require_once "includes/functions.php";
+
+$arenden = $pdo->query(
+    "SELECT arenden.id, arenden.arendenummer, arenden.produkt_marke,
+            arenden.produkt_modell, arenden.status, arenden.mottagningsdatum,
+            kunder.namn AS kund_namn
+     FROM arenden
+     LEFT JOIN kunder ON arenden.kund_id = kunder.id
+     ORDER BY arenden.id DESC"
+)->fetchAll();
 
 ?>
 
@@ -79,7 +89,7 @@ require_once "includes/functions.php";
 
 
         <div class="mb-4">
-            <input type="text" class="form-control" placeholder="Sök ärende:">
+            <input id="sokArende" type="text" class="form-control" placeholder="Sök ärende:">
         </div>
 
         <div class="table-responsive border rounded bg-white">
@@ -94,37 +104,80 @@ require_once "includes/functions.php";
                         <th class="text-end">ÅTGÄRD</th>
                     </tr>
                 </thead>
-                <tbody>
-                    <tr>
-                        <td class="fw-bold">IT-2026-001</td>
-                        <td>Anna Andersson</td>
-                        <td>Lenovo ThinkPad</td>
-                        <td><span class="badge bg-warning text-dark">Under arbete</span></td>
-                        <td>12.11.2026</td>
-                        <td class="text-end"><a href="detaljer.php?id=1" class="btn btn-sm btn-outline-secondary">Öppna</a></td>
-                    </tr>
-                    <tr>
-                        <td class="fw-bold">IT-2026-002</td>
-                        <td>Erik Karlsson</td>
-                        <td>HP Pavilion</td>
-                        <td><span class="badge bg-secondary">Väntar på delar</span></td>
-                        <td>12.11.2026</td>
-                        <td class="text-end"><a href="detaljer.php?id=2" class="btn btn-sm btn-outline-secondary">Öppna</a></td>
-                    </tr>
-                    <tr>
-                        <td class="fw-bold">IT-2026-003</td>
-                        <td>Sara Lind</td>
-                        <td>ASUS TUF</td>
-                        <td><span class="badge bg-info text-dark">Mottagen</span></td>
-                        <td>13.11.2026</td>
-                        <td class="text-end"><a href="detaljer.php?id=3" class="btn btn-sm btn-outline-secondary">Öppna</a></td>
-                    </tr>
+                <!-- Läs -->
+                <tbody id="arendeLista">
+                    <?php if (empty($arenden)): ?>
+                        <tr>
+                            <td colspan="6" class="text-center text-muted">Inga ärenden ännu.</td>
+                        </tr>
+                        <?php else: ?>
+                            <?php foreach ($arenden as $arende): ?>
+                                <tr>
+                                    <td class="fw-bold">
+                                        <?= htmlspecialchars($arende["arendenummer"] ?? "", ENT_QUOTES, "UTF-8") ?>
+                                    </td>
+                                    <td>
+                                        <?= htmlspecialchars($arende["kund_namn"] ?? "Okänd kund", ENT_QUOTES, "UTF-8") ?>
+                                    </td>
+                                    <td>
+                                        <?= htmlspecialchars(trim(($arende["produkt_marke"] ?? "") . " " . ($arende["produkt_modell"] ?? "")), ENT_QUOTES, "UTF-8") ?>
+                                    </td>
+                                    <td>
+                                        <?php
+                                        $statusClass = "bg-secondary";
+
+                                        if ($arende["status"] === "Mottagen") {
+                                            $statusClass = "bg-primary";
+                                        }
+
+                                        if ($arende["status"] === "Under arbete") {
+                                            $statusClass = "bg-warning text-dark";
+                                        }
+
+                                        if ($arende["status"] === "Väntar på delar") {
+                                            $statusClass = "bg-danger";
+                                        }
+
+                                        if ($arende["status"] === "Klar för avhämtning") {
+                                            $statusClass = "bg-success";
+                                        }
+
+                                        if ($arende["status"] === "Levererad") {
+                                            $statusClass = "bg-dark";
+                                        }
+                                        ?>
+
+                                        <span class="badge <?= $statusClass ?>">
+                                            <?= htmlspecialchars($arende["status"] ?? "", ENT_QUOTES, "UTF-8") ?>
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <?= !empty($arende["mottagningsdatum"]) ? date("d.m.Y", strtotime($arende["mottagningsdatum"])) : "" ?>
+                                    </td>
+                                    <td class="text-end">
+                                        <a href="detaljer.php?id=<?= (int) $arende["id"] ?>" class="btn btn-sm btn-outline-secondary">Öppna</a>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
                 </tbody>
             </table>
         </div>
 
     </div>
 
+    <!-- läs -->
+    <script>
+            const search = document.getElementById("sokArende");
+
+            search.addEventListener("input", function () {
+                const term = search.value.toLowerCase();
+
+                document.querySelectorAll("#arendeLista tr").forEach(function (row) {
+                    row.hidden = !row.textContent.toLowerCase().includes(term);
+                });
+            });
+    </script>
 
 </body>
 

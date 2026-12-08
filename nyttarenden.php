@@ -1,6 +1,55 @@
+<!-- läs -->
 <?php
+
 require_once "includes/config.php";
 require_once "includes/functions.php";
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    $pdo->beginTransaction();
+
+    try {
+        $customerStatement = $pdo->prepare(
+            "INSERT INTO kunder (namn, kontaktuppgifter) VALUES (?, ?)"
+        );
+        $customerStatement->execute([
+            $_POST["kund_namn"],
+            $_POST["kontakt"]
+        ]);
+        $customerId = $pdo->lastInsertId();
+
+        $caseStatement = $pdo->prepare(
+            "INSERT INTO arenden
+            (kund_id, produkt_marke, produkt_modell, serienummer, arendetyp, problem, status, mottagningsdatum)
+            VALUES (?, ?, ?, ?, ?, ?, 'Mottagen', ?)"
+        );
+        $caseStatement->execute([
+            $customerId,
+            $_POST["produktmarke"],
+            $_POST["modell"],
+            $_POST["serienummer"],
+            $_POST["typ_av_arende"],
+            $_POST["problem"],
+            $_POST["mottagningsdatum"]
+        ]);
+
+        $caseId = $pdo->lastInsertId();
+        $caseNumber = "IT-" . date("Y") . "-" . str_pad($caseId, 3, "0", STR_PAD_LEFT);
+
+        $caseNumberStatement = $pdo->prepare(
+            "UPDATE arenden SET arendenummer = ? WHERE id = ?"
+        );
+        $caseNumberStatement->execute([$caseNumber, $caseId]);
+
+        $pdo->commit();
+        header("Location: index.php");
+        exit;
+    } catch (PDOException $databaseException) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $databaseException;
+    }
+}
 ?>
 
 <!DOCTYPE html>
