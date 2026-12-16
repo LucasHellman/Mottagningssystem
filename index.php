@@ -1,4 +1,3 @@
-<!-- läs -->
 <?php
 require_once "includes/config.php";
 require_once "includes/functions.php";
@@ -11,6 +10,35 @@ $arenden = $pdo->query(
      LEFT JOIN kunder ON arenden.kund_id = kunder.id
      ORDER BY arenden.id DESC"
 )->fetchAll();
+
+$statusCounts = $pdo->query(
+    "SELECT status, COUNT(*) AS antal
+     FROM arenden
+     GROUP BY status"
+)->fetchAll();
+
+$aktuellaCount = 0;
+$underArbeteCount = 0;
+$vantarPaDelarCount = 0;
+$klarCount = 0;
+
+foreach ($statusCounts as $row) {
+    if ($row["status"] === "Under arbete") {
+        $underArbeteCount = (int) $row["antal"];
+    }
+
+    if ($row["status"] === "Väntar på delar") {
+        $vantarPaDelarCount = (int) $row["antal"];
+    }
+
+    if ($row["status"] === "Klar för avhämtning") {
+        $klarCount = (int) $row["antal"];
+    }
+
+    if ($row["status"] !== "Levererad") {
+        $aktuellaCount += (int) $row["antal"];
+    }
+}
 
 ?>
 
@@ -63,25 +91,28 @@ $arenden = $pdo->query(
         <div class="row g-3 mb-4">
             <div class="col-md-3">
                 <div class="p-3 border bg-light rounded text-center">
-                    <h2 class="h4 fw-bold mb-0">12</h2>
+                    <h2 class="h4 fw-bold mb-0"><?= $aktuellaCount ?></h2>
                     <small class="text-muted">Aktuella ärenden</small>
                 </div>
             </div>
+
             <div class="col-md-3">
                 <div class="p-3 border bg-light rounded text-center">
-                    <h2 class="h4 fw-bold mb-0">5</h2>
+                    <h2 class="h4 fw-bold mb-0"><?= $underArbeteCount ?></h2>
                     <small class="text-muted">Under arbete</small>
                 </div>
             </div>
+
             <div class="col-md-3">
                 <div class="p-3 border bg-light rounded text-center">
-                    <h2 class="h4 fw-bold mb-0">3</h2>
+                    <h2 class="h4 fw-bold mb-0"><?= $vantarPaDelarCount ?></h2>
                     <small class="text-muted">Väntar på delar</small>
                 </div>
             </div>
+
             <div class="col-md-3">
                 <div class="p-3 border bg-light rounded text-center">
-                    <h2 class="h4 fw-bold mb-0">4</h2>
+                    <h2 class="h4 fw-bold mb-0"><?= $klarCount ?></h2>
                     <small class="text-muted">Klara för avhämtning</small>
                 </div>
             </div>
@@ -104,7 +135,6 @@ $arenden = $pdo->query(
                         <th class="text-end">ÅTGÄRD</th>
                     </tr>
                 </thead>
-                <!-- Läs -->
                 <tbody id="arendeLista">
                     <?php if (empty($arenden)): ?>
                         <tr>
@@ -166,7 +196,6 @@ $arenden = $pdo->query(
 
     </div>
 
-    <!-- läs -->
     <script>
             const search = document.getElementById("sokArende");
 
@@ -182,7 +211,3 @@ $arenden = $pdo->query(
 </body>
 
 </html> 
-
-
-
-
