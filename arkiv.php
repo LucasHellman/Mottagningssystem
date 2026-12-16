@@ -8,7 +8,7 @@ if ($sok === "") {
     $arkivStatement = $pdo->prepare(
         "SELECT arenden.id, arenden.arendenummer,
                 arenden.produkt_marke, arenden.produkt_modell,
-                arenden.mottagningsdatum, kunder.namn AS kund_namn
+                arenden.mottagningsdatum, arenden.utlamningsdatum, kunder.namn AS kund_namn
          FROM arenden
          LEFT JOIN kunder ON arenden.kund_id = kunder.id
          WHERE arenden.status = 'Levererad'
@@ -22,7 +22,7 @@ if ($sok === "") {
     $arkivStatement = $pdo->prepare(
         "SELECT arenden.id, arenden.arendenummer,
                 arenden.produkt_marke, arenden.produkt_modell,
-                arenden.mottagningsdatum, kunder.namn AS kund_namn
+                arenden.mottagningsdatum, arenden.utlamningsdatum, kunder.namn AS kund_namn
          FROM arenden
          LEFT JOIN kunder ON arenden.kund_id = kunder.id
          WHERE arenden.status = 'Levererad'
@@ -134,7 +134,7 @@ $levereradeArenden = $arkivStatement->fetchAll();
                                     ) ?>
                                 </td>
                                 <td>
-                                    <?= date("d.m.Y", strtotime($arende["mottagningsdatum"])) ?>
+                                    <?= !empty($arende["utlamningsdatum"]) ? date("d.m.Y", strtotime($arende["utlamningsdatum"])) : "-" ?>
                                 </td>
                                 <td class="text-end">
                                     <a
