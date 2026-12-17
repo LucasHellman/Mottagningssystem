@@ -1,7 +1,6 @@
 <?php
 
 require_once "includes/config.php";
-require_once "includes/functions.php";
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $pdo->beginTransaction();
@@ -81,11 +80,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     </li>
                     <li class="nav-item">
                         <a class="nav-link px-3 me-2" href="arkiv.php">Arkiv</a>
-                    </li>
-                </ul>
-                <ul class="navbar-nav">
-                    <li class="nav-item">
-                        <a class="nav-link px-3 border rounded bg-white" href="personal.php">Personal</a>
                     </li>
                 </ul>
             </div>
