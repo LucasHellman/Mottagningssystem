@@ -1,6 +1,5 @@
 <?php
 require_once "includes/config.php";
-require_once "includes/functions.php";
 
 $sok = isset($_GET["sok"]) ? trim($_GET["sok"]) : "";
 
@@ -74,11 +73,6 @@ $levereradeArenden = $arkivStatement->fetchAll();
                     </li>
                     <li class="nav-item">
                         <a class="nav-link active fw-bold bg-primary text-white rounded px-3 me-2" href="arkiv.php">Arkiv</a>
-                    </li>
-                </ul>
-                <ul class="navbar-nav">
-                    <li class="nav-item">
-                        <a class="nav-link px-3 border rounded bg-white" href="personal.php">Personal</a>
                     </li>
                 </ul>
             </div>

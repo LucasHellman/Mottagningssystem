@@ -1,6 +1,5 @@
 <?php
 require_once "includes/config.php";
-require_once "includes/functions.php";
 
 $arendeId = isset($_GET["id"]) ? (int) $_GET["id"] : 0;
 
